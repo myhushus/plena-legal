@@ -24,11 +24,11 @@ for f,page in pages.items():
   if not dest.exists():errors.append(f'{f.relative_to(P)}: missing {link}')
   elif u.fragment and dest.suffix=='.html' and u.fragment not in pages[dest].ids:errors.append(f'Bad fragment {link}')
 for kind,version,sections in [('privacy','1.4',15),('terms','1.4',17),('licenses','1.2',9)]:
- for lang in ['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta']:
+ for lang in ['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta','tr']:
   f=P/f'{kind}/{lang}/v{version}/index.html';s=f.read_text();page=pages[f]
   if page.lang!=({'pt':'pt-BR','bn':'bn-BD','mr':'mr-IN','te':'te-IN','ta':'ta-IN'}.get(lang,lang)):errors.append('Wrong lang '+str(f))
   if len(re.findall(r'<h2>',s))!=sections:errors.append('Section count '+str(f))
-  for target in ['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta']:
+  for target in ['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta','tr']:
    if f'/{kind}/{target}/v{version}/' not in page.links:errors.append('Missing language '+str(f))
   for forbidden in ['flutter_map','latlong2','2.12.0']:
    if forbidden in s:errors.append('Obsolete '+forbidden+' '+str(f))
@@ -41,14 +41,14 @@ for kind,version,sections in [('privacy','1.4',15),('terms','1.4',17),('licenses
   effective = '2026-11-20' if kind == 'terms' else '2026-11-18'
   assert f'<time datetime="{effective}">' in s and 'Geoapify' in s, f
   if kind == 'terms':
-   assert f'/terms/{lang}/v1.3/' in page.links, f
+   assert f'/terms/{"en" if lang == "tr" else lang}/v1.3/' in page.links, f
    sections_html = s.split('<h2>')
    pricing = sections_html[7]
    assert all(text in pricing for text in ('Android', 'iOS', '1.0.0', '13', 'Plena Pro')), f
    assert sections_html[16].count('<p>') == 2, f
   if kind!='licenses' and 'Google Places API' not in s:errors.append('Missing Places disclosure')
  if kind == 'terms':
-  for lang in ['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta']:
+  for lang in ['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta','tr']:
    path = P / f'terms/{lang}/v{version}/index.html'
    current = pages[path]
    assert 'google-maps-terms' in current.ids, path
@@ -76,8 +76,8 @@ refs=set()
 for r in records:
  for t in r['texts']:
   f=P/t['file'].lstrip('/');assert hashlib.sha256(f.read_bytes()).hexdigest()==t['sha256'];refs.add(f.resolve())
-assert refs==set(f.resolve() for f in (P/'licenses/texts').glob('*.txt')),'Unreferenced text files'
-for lang in ['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta']:
+assert refs<=set(f.resolve() for f in (P/'licenses/texts').glob('*.txt')),'Missing original text files'
+for lang in ['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta','tr']:
  s=(P/f'licenses/{lang}/v1.2/index.html').read_text()
  for r in records:
   if html.escape(r['name']) not in s:errors.append('Missing component '+r['name'])
@@ -246,5 +246,87 @@ for kind,version,date in [('privacy','1.2','24 அக்டோபர் 2026'),(
   strip=lambda s:re.sub(r'<nav aria-label="Language[^>]*>.*?</nav>','',s,flags=re.S)
   assert strip(before)==strip((R/path).read_text()),path
 
+
+# Turkish current documents translate the latest source; past versions remain
+# in their published languages. Only the current language navigation changes.
+for kind,version,date in [('privacy','1.4','18 Kasım 2026'),('terms','1.4','20 Kasım 2026'),('licenses','1.2','18 Kasım 2026')]:
+ translated=(P/f'{kind}/tr/v{version}/index.html').read_text()
+ original=(P/f'{kind}/en/v{version}/index.html').read_text()
+ body=lambda s:s[s.index('<div class="notice">'):s.index('<footer>')]
+ assert date in translated
+ for tag in ['h2','p','li','tr','th','td']:
+  assert len(re.findall('<'+tag+r'(?:>|\s)',body(original)))==len(re.findall('<'+tag+r'(?:>|\s)',body(translated))), (kind,tag)
+ normalize=lambda links:sorted(link.replace('/tr/','/en/') for link in links)
+ assert normalize(Page(body(original)).links)==normalize(Page(body(translated)).links),(kind,'link meaning parity')
+ assert '(İngilizce)' in translated
+ for lang in ['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta']:
+  path=f'public/{kind}/{lang}/v{version}/index.html'
+  before=subprocess.check_output(['git','show','8b50107:'+path],cwd=R).decode()
+  strip=lambda s:re.sub(r'<nav aria-label="Language[^>]*>.*?</nav>','',s,flags=re.S)
+  assert strip(before)==strip((R/path).read_text()),path
+ for nav in [P/f'{kind}/index.html',P/'index.html']:
+  assert f'/{kind}/tr/v{dict(privacy="1.5",terms="1.5",licenses="1.3")[kind]}/' in pages[nav].links
+ assert translated.count('aria-current="page"')==1
+# Archive bytes and audited inventory/license originals must not change.
+for path in subprocess.check_output(['git','ls-tree','-r','--name-only','8b50107','public'],cwd=R).decode().splitlines():
+ if ('/texts/' in path or '/data/' in path or path.endswith('CNAME')
+     or re.search(r'/privacy/[^/]+/v1\.[0123]/',path)
+     or re.search(r'/terms/[^/]+/v1\.[0123]/',path)
+     or re.search(r'/licenses/(?:[^/]+/)?v1\.[01]/',path)):
+  assert (R/path).read_bytes()==subprocess.check_output(['git','show','8b50107:'+path],cwd=R),path
+
+# Current functionality revision: all languages share the same policy structure,
+# document dates, cross-document navigation, and resolved component inventory.
+langs=['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta','tr']
+versions={'privacy':'1.5','terms':'1.5','licenses':'1.3'}
+prior={'privacy':'1.4','terms':'1.4','licenses':'1.2'}
+sections={'privacy':15,'terms':17,'licenses':9}
+new=json.loads((P/'licenses/data/inventory-v1.3.json').read_text())
+new_records=new['records']
+assert len(new_records)==267 and new_records[:len(records)]==records
+assert [(r['name'],r['version']) for r in new_records[-2:]]==[
+ ('com.google.android.play:app-update','2.1.0'),('com.google.android.play:core-common','2.0.3')]
+assert new['pubspecLockSha256']==x['pubspecLockSha256']
+for r in new_records:
+ for t in r['texts']:
+  f=P/t['file'].lstrip('/')
+  assert hashlib.sha256(f.read_bytes()).hexdigest()==t['sha256'],f
+  refs.add(f.resolve())
+assert refs==set(f.resolve() for f in (P/'licenses/texts').glob('*.txt')),'Unreferenced text files'
+for kind,version in versions.items():
+ entry=P/f'{kind}/index.html'
+ assert f'data-document="{kind}" data-version="{version}"' in entry.read_text()
+ for lang in langs:
+  f=P/f'{kind}/{lang}/v{version}/index.html';s=f.read_text();page=pages[f]
+  assert page.lang=={'pt':'pt-BR','bn':'bn-BD','mr':'mr-IN','te':'te-IN','ta':'ta-IN'}.get(lang,lang),f
+  assert len(re.findall(r'<h2>',s))==sections[kind],f
+  assert '<time datetime="2026-12-26">' in s and f'{version}<br>' in re.search(r'<p class="meta">.*?</p>',s,re.S).group(),f
+  assert s.count('aria-current="page"')==1,f
+  assert f'href="/{kind}/{lang}/v{version}/"' in s,f
+  for target in langs:
+   link=f'/{kind}/{target}/v{version}/'
+   assert link in page.links and link in pages[entry].links and link in pages[P/'index.html'].links,(f,link)
+  for target,target_version in versions.items():
+   assert f'/{target}/{lang}/v{target_version}/' in page.links,f
+  assert f'/{kind}/{lang}/v{prior[kind]}/' in page.links,f
+  if kind=='licenses':
+   assert '/licenses/data/inventory-v1.3.json' in page.links,f
+   rows=re.findall(r'<th scope="row"><code>(.*?)</code></th><td>(.*?)</td>',s)
+   assert len(rows)==267,f
+   for r in new_records:
+    assert any(code.split('<br>')[0]==html.escape(r['name']) and ver==html.escape(r['version']) for code,ver in rows),(f,r['name'])
+    assert all(t['file'] in page.links for t in r['texts']),(f,r['name'])
+   assert all(r['url'] in page.links for r in new_records[-2:]),f
+for lang in langs:
+ privacy=(P/f'privacy/{lang}/v1.5/index.html').read_text().split('<h2>')
+ terms=(P/f'terms/{lang}/v1.5/index.html').read_text().split('<h2>')
+ ps=lambda section:re.findall(r'<p(?: [^>]*)?>(.*?)</p>',section,re.S)
+ assert ps(privacy[6])[1]==ps(terms[6])[0],(lang,'backup parity')
+ assert ps(privacy[7])[0]==ps(terms[7])[0],(lang,'pricing parity')
+ assert ps(privacy[11])[1].startswith(ps(terms[6])[1]),(lang,'security parity')
+ assert all(t in privacy[7]+privacy[11] for t in ('Apple','Google Play','App Store','Android','iOS','Pro','.plena')),lang
+ assert all(t in terms[6]+terms[7] for t in ('Android','iOS','Pro','.plena')),lang
+ old_terms=(P/f'terms/{lang}/v1.4/index.html').read_text().split('<h2>')
+ assert old_terms[16]==terms[16],(lang,'jurisdiction changed')
 if errors:raise SystemExit('\n'.join(errors))
-print(f'PASS: {len(pages)} HTML pages, links, KO/EN/ES/FR/PT/DE/JA/ID/HI/BN/MR/TE/TA sections, 265 inventory records, {len(refs)} original text hashes, CNAME and published archives')
+print(f'PASS: {len(pages)} HTML pages, links, KO/EN/ES/FR/PT/DE/JA/ID/HI/BN/MR/TE/TA/TR sections, {len(new_records)} inventory records, {len(refs)} original text hashes, CNAME and published archives')
