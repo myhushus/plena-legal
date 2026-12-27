@@ -335,6 +335,8 @@ for lang in langs:
 for kind,version in versions.items():
  source=(P/f'{kind}/en/v{version}/index.html').read_text()
  localized=(P/f'{kind}/vi/v{version}/index.html').read_text()
+ meta=re.search(r'<p class="meta">.*?</p>',localized,re.S).group()
+ assert 'Liên hệ' in meta and 'Contact:' not in meta,kind
  def policy_body(text):
   return text[text.index('<div class="notice">'):]
  for tag in ('h2','p','li','tr','th','td','caption'):
