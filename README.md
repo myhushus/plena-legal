@@ -4,12 +4,12 @@ Static legal pages for Plena by Meroviq. GitHub Pages deploys `public/` on pushe
 
 | Document | Current version | Document date | Languages |
 | --- | --- | --- | --- |
-| Privacy | 1.5 | December 26, 2026 | KO / EN / ES / FR / PT-BR / DE / JA / ID / HI / BN-BD / MR-IN / TE-IN / TA-IN / TR |
-| Terms | 1.5 | December 26, 2026 | KO / EN / ES / FR / PT-BR / DE / JA / ID / HI / BN-BD / MR-IN / TE-IN / TA-IN / TR |
-| Licenses | 1.3 | December 26, 2026 | KO / EN / ES / FR / PT-BR / DE / JA / ID / HI / BN-BD / MR-IN / TE-IN / TA-IN / TR |
+| Privacy | 1.5 | December 26, 2026 | KO / EN / ES / FR / PT-BR / DE / JA / ID / HI / BN-BD / MR-IN / TE-IN / TA-IN / TR / VI |
+| Terms | 1.5 | December 26, 2026 | KO / EN / ES / FR / PT-BR / DE / JA / ID / HI / BN-BD / MR-IN / TE-IN / TA-IN / TR / VI |
+| Licenses | 1.3 | December 26, 2026 | KO / EN / ES / FR / PT-BR / DE / JA / ID / HI / BN-BD / MR-IN / TE-IN / TA-IN / TR / VI |
 
 Stable public URLs: https://plena.meroviq.com/privacy, https://plena.meroviq.com/terms, https://plena.meroviq.com/licenses.
-Entry pages use the browser language (`ko`, `es`, `fr`, `pt`, `de`, `ja`, `id`, `hi`, `bn`, `mr`, `te`, `ta`, `tr`, otherwise `en`). `?lang=id` (or `ko` / `en` / `es` / `fr` / `pt` / `de` / `ja` / `hi` / `bn` / `mr` / `te` / `ta` / `tr`) selects a language; `?choose` leaves the accessible manual selector visible. Translated document links remain in the selected language. Previous published Privacy 1.0/1.1 and Terms 1.0 pages are unchanged; the original bilingual Licenses 1.0 page is preserved at `/licenses/v1.0/`. The unpublished Spanish Terms 1.0 draft was superseded by 1.1 and removed.
+Entry pages use the browser language (`ko`, `es`, `fr`, `pt`, `de`, `ja`, `id`, `hi`, `bn`, `mr`, `te`, `ta`, `tr`, `vi`, otherwise `en`). `?lang=id` (or `ko` / `en` / `es` / `fr` / `pt` / `de` / `ja` / `hi` / `bn` / `mr` / `te` / `ta` / `tr` / `vi`) selects a language; `?choose` leaves the accessible manual selector visible. Translated document links remain in the selected language. Previous published Privacy 1.0/1.1 and Terms 1.0 pages are unchanged; the original bilingual Licenses 1.0 page is preserved at `/licenses/v1.0/`. The unpublished Spanish Terms 1.0 draft was superseded by 1.1 and removed.
 
 ## Dependency baseline
 
@@ -89,3 +89,8 @@ The latest Privacy 1.4, Terms 1.4 and Licenses 1.2 documents include Turkish at 
 All fourteen languages receive Privacy 1.5, Terms 1.5 and Licenses 1.3. The stable entry URLs and current language navigation point to the new documents. The previous policy pages, original audited inventory and notices are retained. The privacy and terms revisions reflect free access without trial or purchase, legacy Pro badges, store purchase/update checks, manual and optional scheduled backups with attachments, the unencrypted portable backup format and legacy encrypted restore limitations, and on-screen notification/widget visibility. Privacy also clarifies derived place-search terms. Existing jurisdiction and mandatory consumer-rights clauses are unchanged.
 
 Licenses 1.3 supplements the original October 26 audit with the Android 1.0.0 build 16 release AAB dependency metadata (124 records, 122 unchanged and two newly identified Play Core components). The separate desugaring dependency remains documented. Dart and iOS Swift dependency locks were checked against the prior audit, with no version changes. The new inventory, `public/licenses/data/inventory-v1.3.json`, preserves all 265 prior records and adds app-update 2.1.0 and core-common 2.0.3; their original notices come from binary AARs whose hashes match the released dependency metadata. Evidence hashes and verification scope are recorded in the inventory. This is not a fresh release binary certification. No jurisdiction-specific provisions, new subscriptions or new data-processing features are introduced by this document revision. Publication requires separate approval.
+
+
+## Vietnamese translation (December 27, 2026)
+
+Vietnamese is available at `/privacy/vi/v1.5/`, `/terms/vi/v1.5/` and `/licenses/vi/v1.3/`. Browser `vi` and `vi-VN`, and explicit `?lang=vi`, select these pages. The December 26 document dates, governing law, audited dependencies and original license notices remain unchanged. Previously published documents stay available. Links to older versions open the published English archives.

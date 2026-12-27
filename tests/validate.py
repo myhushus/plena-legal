@@ -277,7 +277,7 @@ for path in subprocess.check_output(['git','ls-tree','-r','--name-only','8b50107
 
 # Current functionality revision: all languages share the same policy structure,
 # document dates, cross-document navigation, and resolved component inventory.
-langs=['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta','tr']
+langs=['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta','tr','vi']
 versions={'privacy':'1.5','terms':'1.5','licenses':'1.3'}
 prior={'privacy':'1.4','terms':'1.4','licenses':'1.2'}
 sections={'privacy':15,'terms':17,'licenses':9}
@@ -308,7 +308,8 @@ for kind,version in versions.items():
    assert link in page.links and link in pages[entry].links and link in pages[P/'index.html'].links,(f,link)
   for target,target_version in versions.items():
    assert f'/{target}/{lang}/v{target_version}/' in page.links,f
-  assert f'/{kind}/{lang}/v{prior[kind]}/' in page.links,f
+  archive_lang = 'en' if lang == 'vi' else lang
+  assert f'/{kind}/{archive_lang}/v{prior[kind]}/' in page.links,f
   if kind=='licenses':
    assert '/licenses/data/inventory-v1.3.json' in page.links,f
    rows=re.findall(r'<th scope="row"><code>(.*?)</code></th><td>(.*?)</td>',s)
@@ -326,7 +327,31 @@ for lang in langs:
  assert ps(privacy[11])[1].startswith(ps(terms[6])[1]),(lang,'security parity')
  assert all(t in privacy[7]+privacy[11] for t in ('Apple','Google Play','App Store','Android','iOS','Pro','.plena')),lang
  assert all(t in terms[6]+terms[7] for t in ('Android','iOS','Pro','.plena')),lang
- old_terms=(P/f'terms/{lang}/v1.4/index.html').read_text().split('<h2>')
- assert old_terms[16]==terms[16],(lang,'jurisdiction changed')
+ if lang != 'vi':
+  old_terms=(P/f'terms/{lang}/v1.4/index.html').read_text().split('<h2>')
+  assert old_terms[16]==terms[16],(lang,'jurisdiction changed')
+# Vietnamese translates the existing policies at the same versions and points
+# to the English archives. Normalize the current links only for parity checks.
+for kind,version in versions.items():
+ source=(P/f'{kind}/en/v{version}/index.html').read_text()
+ localized=(P/f'{kind}/vi/v{version}/index.html').read_text()
+ def policy_body(text):
+  return text[text.index('<div class="notice">'):]
+ for tag in ('h2','p','li','tr','th','td','caption'):
+  count=lambda text:len(re.findall(r'<'+tag+r'(?:>|\s)',policy_body(text)))
+  assert count(source)==count(localized),(kind,tag)
+ normalize=lambda text:[link.replace('/vi/','/en/') for link in Page(policy_body(text)).links]
+ assert normalize(source)==normalize(localized),(kind,'source links changed')
+ assert '/vi/v'+prior[kind]+'/' not in localized,(kind,'archive translation invented')
+
+# The published fourteen document bodies stay identical apart from selectors.
+published='f3c24f577e4ae45de58e6f02fb645df0b4694eca'
+for kind,version in versions.items():
+ for lang in langs[:-1]:
+  path=f'public/{kind}/{lang}/v{version}/index.html'
+  original=subprocess.check_output(['git','show',published+':'+path],cwd=R).decode()
+  current=(R/path).read_text()
+  current=current.replace(f'<a href="/{kind}/vi/v{version}/" lang="vi" hreflang="vi">Tiếng Việt</a>','')
+  assert current==original,(kind,lang,'published policy changed')
 if errors:raise SystemExit('\n'.join(errors))
-print(f'PASS: {len(pages)} HTML pages, links, KO/EN/ES/FR/PT/DE/JA/ID/HI/BN/MR/TE/TA/TR sections, {len(new_records)} inventory records, {len(refs)} original text hashes, CNAME and published archives')
+print(f'PASS: {len(pages)} HTML pages, links, KO/EN/ES/FR/PT/DE/JA/ID/HI/BN/MR/TE/TA/TR/VI sections, {len(new_records)} inventory records, {len(refs)} original text hashes, CNAME and published archives')
