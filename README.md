@@ -94,3 +94,7 @@ Licenses 1.3 supplements the original October 26 audit with the Android 1.0.0 bu
 ## Vietnamese translation (December 27, 2026)
 
 Vietnamese is available at `/privacy/vi/v1.5/`, `/terms/vi/v1.5/` and `/licenses/vi/v1.3/`. Browser `vi` and `vi-VN`, and explicit `?lang=vi`, select these pages. The December 26 document dates, governing law, audited dependencies and original license notices remain unchanged. Previously published documents stay available. Links to older versions open the published English archives.
+
+## Malay translation (December 28, 2026)
+
+Bahasa Melayu is available at `/privacy/ms/v1.5/`, `/terms/ms/v1.5/` and `/licenses/ms/v1.3/`. Browser locales `ms` and `ms-MY`, and explicit `?lang=ms`, select the Malay documents. The December 26 document dates, governing law, audited dependency inventory and original license notices remain unchanged. Links to earlier versions open the published English archives.

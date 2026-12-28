@@ -277,7 +277,7 @@ for path in subprocess.check_output(['git','ls-tree','-r','--name-only','8b50107
 
 # Current functionality revision: all languages share the same policy structure,
 # document dates, cross-document navigation, and resolved component inventory.
-langs=['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta','tr','vi']
+langs=['ko','en','es','fr','pt','de','ja','id','hi','bn','mr','te','ta','tr','vi','ms']
 versions={'privacy':'1.5','terms':'1.5','licenses':'1.3'}
 prior={'privacy':'1.4','terms':'1.4','licenses':'1.2'}
 sections={'privacy':15,'terms':17,'licenses':9}
@@ -308,7 +308,7 @@ for kind,version in versions.items():
    assert link in page.links and link in pages[entry].links and link in pages[P/'index.html'].links,(f,link)
   for target,target_version in versions.items():
    assert f'/{target}/{lang}/v{target_version}/' in page.links,f
-  archive_lang = 'en' if lang == 'vi' else lang
+  archive_lang = 'en' if lang in ('vi','ms') else lang
   assert f'/{kind}/{archive_lang}/v{prior[kind]}/' in page.links,f
   if kind=='licenses':
    assert '/licenses/data/inventory-v1.3.json' in page.links,f
@@ -327,7 +327,7 @@ for lang in langs:
  assert ps(privacy[11])[1].startswith(ps(terms[6])[1]),(lang,'security parity')
  assert all(t in privacy[7]+privacy[11] for t in ('Apple','Google Play','App Store','Android','iOS','Pro','.plena')),lang
  assert all(t in terms[6]+terms[7] for t in ('Android','iOS','Pro','.plena')),lang
- if lang != 'vi':
+ if lang not in ('vi','ms'):
   old_terms=(P/f'terms/{lang}/v1.4/index.html').read_text().split('<h2>')
   assert old_terms[16]==terms[16],(lang,'jurisdiction changed')
 # Vietnamese translates the existing policies at the same versions and points
@@ -346,14 +346,28 @@ for kind,version in versions.items():
  assert normalize(source)==normalize(localized),(kind,'source links changed')
  assert '/vi/v'+prior[kind]+'/' not in localized,(kind,'archive translation invented')
 
-# The published fourteen document bodies stay identical apart from selectors.
-published='f3c24f577e4ae45de58e6f02fb645df0b4694eca'
+# Malay uses the same sections, links, archive versions and dependency rows as English.
+for kind,version in versions.items():
+ source=(P/f'{kind}/en/v{version}/index.html').read_text()
+ localized=(P/f'{kind}/ms/v{version}/index.html').read_text()
+ meta=re.search(r'<p class="meta">.*?</p>',localized,re.S).group()
+ assert ('Kemas kini terakhir:' if kind=='privacy' else 'Tarikh kuat kuasa:') in meta,kind
+ assert '26 Disember 2026' in meta and 'Hubung' in meta,kind
+ for tag in ('h2','p','li','tr','th','td','caption'):
+  count=lambda text:len(re.findall(r'<'+tag+r'(?:>|\s)',policy_body(text)))
+  assert count(source)==count(localized),(kind,tag)
+ localized_links=[link.replace('/ms/','/en/') for link in Page(policy_body(localized)).links]
+ assert localized_links==Page(policy_body(source)).links,(kind,'source links changed')
+ assert '/ms/v'+prior[kind]+'/' not in localized,(kind,'archive translation invented')
+
+# The fifteen published document bodies stay identical apart from the new selector entry.
+published='63994d29c94100fe17d0d450da4a0516ab32725d'
 for kind,version in versions.items():
  for lang in langs[:-1]:
   path=f'public/{kind}/{lang}/v{version}/index.html'
   original=subprocess.check_output(['git','show',published+':'+path],cwd=R).decode()
   current=(R/path).read_text()
-  current=current.replace(f'<a href="/{kind}/vi/v{version}/" lang="vi" hreflang="vi">Tiếng Việt</a>','')
+  current=current.replace(f'<a href="/{kind}/ms/v{version}/" lang="ms" hreflang="ms">Bahasa Melayu</a>','')
   assert current==original,(kind,lang,'published policy changed')
 if errors:raise SystemExit('\n'.join(errors))
-print(f'PASS: {len(pages)} HTML pages, links, KO/EN/ES/FR/PT/DE/JA/ID/HI/BN/MR/TE/TA/TR/VI sections, {len(new_records)} inventory records, {len(refs)} original text hashes, CNAME and published archives')
+print(f'PASS: {len(pages)} HTML pages, links, KO/EN/ES/FR/PT/DE/JA/ID/HI/BN/MR/TE/TA/TR/VI/MS sections, {len(new_records)} inventory records, {len(refs)} original text hashes, CNAME and published archives')
